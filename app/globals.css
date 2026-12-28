@@ -1114,3 +1114,22 @@ footer nav {
     animation: none !important;
   }
 }
+
+.welcome .feature {
+  min-height: clamp(330px, 36vw, 460px);
+  padding-inline: clamp(20px, 5vw, 72px);
+}
+.welcome .feature:after {
+  background: linear-gradient(90deg, #02111aeb, #02111a80 42%, transparent 85%);
+}
+.welcome .feature-text {
+  max-width: min(74%, 440px);
+}
+.welcome h1 {
+  font-size: clamp(1.8rem, 4.6vw, 3.8rem);
+  line-height: 1.04;
+}
+.welcome .feature-text p {
+  max-width: 320px;
+  margin-top: 14px;
+}

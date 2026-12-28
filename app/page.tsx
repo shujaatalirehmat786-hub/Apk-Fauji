@@ -3,7 +3,7 @@ import { categories, find, ranked } from '@/lib/find'
 import { demo } from '@/lib/db'
 import { pageMeta } from '@/lib/meta'
 import { Highlights } from '@/components/Discover'
-import { Tile, Row, Heading, Guides, Sets, CategoryLinks, Empty } from '@/components/Blocks'
+import { Tile, Row, Heading, Guides, Sets, CategoryLinks } from '@/components/Blocks'
 import { Flame, LayoutGrid, History, Feather, Library, Newspaper } from 'lucide-react'
 export const metadata = pageMeta('Android apps and games', '/')
 export default async function Home() {
@@ -46,7 +46,7 @@ export default async function Home() {
   ]
   return (
     <div className="home">
-      {features.length ? (
+
         <Highlights
           features={features.map(({ name, slug, kind, art, tagline }) => ({
             name,
@@ -57,14 +57,6 @@ export default async function Home() {
           }))}
           picks={picks}
         />
-      ) : (
-        <Empty
-          title="New listings are on the way"
-          body="Explore our Android guides in the meantime."
-          href="/guides"
-          label="Read guides"
-        />
-      )}
       {sections.map(({ name, href, rows, icon }, i) =>
         rows.length ? (
           <section className="panel shelf" key={name}>
@@ -97,10 +89,10 @@ export default async function Home() {
           <Sets items={items} />
         </section>
       )}
-      <section className="stack">
+      {!!articles.length && <section className="stack">
         <Heading title="Android Guides" icon={<Newspaper size={22} />} href="/guides" />
         <Guides articles={articles} />
-      </section>
+      </section>}
     </div>
   )
 }

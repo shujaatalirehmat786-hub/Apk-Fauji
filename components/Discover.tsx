@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { ArrowRight, ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { useState } from 'react'
 export function Highlights({
-  features,
+  features: listings,
   picks,
 }: {
   features: Pick<Item, 'slug' | 'kind' | 'art' | 'name' | 'tagline'>[]
@@ -15,20 +15,26 @@ export function Highlights({
 }) {
   const [index, move] = useState(0),
     [tab, select] = useState('Games')
+  const intro = [
+    {slug:'games',art:'/art/apex.webp',name:'Android Games',tagline:'Find your next race, puzzle or adventure on Android.',cta:'Explore games'},
+    {slug:'apps',art:'/art/farm.webp',name:'Android Apps',tagline:'Browse tools for work, creativity and everyday life.',cta:'Explore apps'},
+    {slug:'about',art:'/art/archer.webp',name:'Download sources',tagline:'Learn where APK Fauji gets its files and how to report an issue.',cta:'File policy'},
+  ]
+  const features = listings.length ? listings : intro
   const a = features[index] || features[0]
   if (!a) return null
   return (
-    <div className="highlights">
+    <div className={listings.length ? "highlights" : "welcome"}>
       <section className="feature" aria-label="Featured apps">
         {a.art && <Media key={a.art} src={a.art} alt="" hero />}
         <div className="feature-text" aria-live="polite">
           <span>
-            <Star size={14} fill="currentColor" /> Featured {a.kind === 'Games' ? 'game' : 'app'}
+            <Star size={14} fill="currentColor" /> {'kind' in a ? (a.kind === 'Games' ? 'Featured game' : 'Featured app') : 'APK Fauji'}
           </span>
           <h1>{a.name}</h1>
           <p>{a.tagline}</p>
-          <Link href={'/app/' + a.slug}>
-            View app <ArrowRight size={17} />
+          <Link href={('cta' in a ? '/' : '/app/') + a.slug}>
+            {'cta' in a ? a.cta : 'View app'} <ArrowRight size={17} />
           </Link>
         </div>
         {features.length > 1 && (
@@ -59,7 +65,7 @@ export function Highlights({
           </>
         )}
       </section>
-      <section className="panel chart">
+      {!!listings.length && <section className="panel chart">
         <div className="between">
           <h2>
             <Link href={'/charts?type=' + tab}>
@@ -81,7 +87,7 @@ export function Highlights({
           ))}
           {!picks[tab].length && <p>New picks coming soon.</p>}
         </div>
-      </section>
+      </section>}
     </div>
   )
 }
