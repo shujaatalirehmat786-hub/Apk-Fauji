@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum Status {
+  DRAFT
+  PUBLISHED
+  WITHDRAWN
+}
+
+enum Scan {
+  NONE
+  PENDING
+  CHECKING
+  PASSED
+  FAILED
+}
+
+model Publisher {
+  slug String    @id
+  name String
+  host String?
+  apps Listing[]
+}
+
+model Category {
+  slug String    @id
+  name String
+  apps Listing[]
+}
+
+model Listing {
+  slug         String         @id
+  name         String
+  kind         String
+  packageId    String         @unique
+  description  String
+  tagline      String
+  icon         String
+  art          String?
+  screens      String[]
+  screenLabels String[]       @default([])
+  images       ListingImage[]
+  priority     Int            @default(1000)
+  featured     Int?
+  demo         Boolean        @default(false)
+  status       Status         @default(DRAFT)
+  developer    String
+  publisher    Publisher      @relation(fields: [developer], references: [slug])
+  categoryId   String
+  category     Category       @relation(fields: [categoryId], references: [slug])
+  releases     Release[]
+  reports      Report[]
+  collections  Collection[]
+  updatedAt    DateTime       @updatedAt
+
+  @@index([status, demo, priority])
+}
+
+model ListingImage {
+  id      String  @id
+  appSlug String
+  app     Listing @relation(fields: [appSlug], references: [slug], onDelete: Cascade)
+  bytes   Bytes
+
+  @@index([appSlug])
+}
+
+model Release {
+  id               String    @id @default(cuid())
+  appSlug          String
+  app              Listing   @relation(fields: [appSlug], references: [slug])
+  version          String
+  code             Int
+  released         DateTime
+  notes            String
+  permissions      String[]
+  permissionsKnown Boolean   @default(true)
+  status           Status    @default(DRAFT)
+  variants         Variant[]
+
+  @@unique([appSlug, code])
+}
+
+model Variant {
+  id             String    @id @default(cuid())
+  releaseId      String
+  release        Release   @relation(fields: [releaseId], references: [id])
+  abi            String
+  minApi         Int?
+  size           Float
+  format         String    @default("APK")
+  sourceUrl      String?
+  permissionRef  String?
+  expectedSigner String?
+  objectKey      String?   @unique
+  scan           Scan      @default(NONE)
+  checkedAt      DateTime?
+  sha256         String?
+  signer         String?
+  evidence       String?
+  status         Status    @default(DRAFT)
+
+  @@index([scan])
+}
+
+model Collection {
+  slug        String    @id
+  title       String
+  description String
+  apps        Listing[]
+  demo        Boolean   @default(false)
+}
+
+model Article {
+  slug      String   @id
+  title     String
+  intro     String
+  body      String
+  topic     String
+  published Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  appSlug   String
+  app       Listing  @relation(fields: [appSlug], references: [slug])
+  reason    String
+  details   String
+  email     String?
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Account {
+  email    String  @id
+  password String
+  role     Role    @default(EDITOR)
+  enabled  Boolean @default(true)
+  events   Audit[]
+}
+
+model Audit {
+  id      String   @id @default(cuid())
+  actor   String
+  account Account  @relation(fields: [actor], references: [email])
+  action  String
+  target  String
+  at      DateTime @default(now())
+}
+
+model Rate {
+  id      String   @id
+  count   Int      @default(1)
+  expires DateTime
+
+  @@index([expires])
+}

@@ -1,0 +1,240 @@
+.listing-media {
+  min-width: 0;
+  padding: 18px 0 0;
+  margin-top: 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.listing-media legend {
+  padding: 0 12px 0 0;
+  font-size: 1.1rem;
+}
+.listing-media > .between {
+  margin: 18px 0 5px;
+}
+.media-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 14px;
+}
+.single-media {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.single-preview,
+.shot-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--low);
+  color: var(--green);
+  overflow: hidden;
+}
+.single-preview.logo {
+  width: 88px;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 22%;
+}
+.single-preview.banner {
+  width: 32%;
+  aspect-ratio: 2;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+.single-preview img,
+.shot-image img,
+.screens .screen img,
+.large-shot img {
+  object-fit: contain;
+}
+.media-copy small {
+  margin-top: 4px;
+}
+.pick-actions,
+.shot-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.pick-actions button.secondary {
+  font-size: 0.875rem;
+  padding: 8px 16px;
+  min-height: 38px;
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 28%, var(--surface));
+}
+.pick-zone.dragging button,
+.screens-picker:hover {
+  background: var(--wash);
+  border-color: var(--green);
+}
+.screens-picker {
+  border: 1.5px dashed color-mix(in srgb, var(--green) 48%, var(--surface));
+  border-radius: 12px;
+  margin: 12px 0 6px;
+  background: color-mix(in srgb, var(--wash) 48%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  padding: 20px 12px;
+  font-size: 0.93rem;
+  font-weight: 600;
+  width: 100%;
+}
+.screens-picker small {
+  font-size: 0.83rem;
+  font-weight: 400;
+}
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 12px;
+  margin-block: 16px;
+}
+.shot-editor {
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 12px;
+}
+.shot-image {
+  height: 168px;
+  border-radius: 8px;
+}
+.shot-actions {
+  gap: 6px;
+  margin: 9px 0;
+}
+.shot-actions button:last-child {
+  margin-left: auto;
+  color: var(--red);
+}
+.shot-actions button:disabled {
+  opacity: 0.4;
+}
+.shot-editor label input:not([type='checkbox']) {
+  font-size: 0.86rem;
+  padding: 9px 10px;
+}
+.listing-media .notice {
+  margin-top: 10px;
+}
+.listing-form .primary {
+  justify-self: start;
+}
+.screens figure {
+  min-width: 0;
+}
+.screens figcaption {
+  text-align: center;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.preview-screens .screens {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  margin-top: 10px;
+}
+.open-shot {
+  position: absolute;
+  inset: 0;
+  cursor: zoom-in;
+  width: 100%;
+  height: 100%;
+}
+.open-shot:focus-visible {
+  outline-offset: -3px;
+}
+.shot-modal {
+  margin: auto;
+  max-width: 95vw;
+  width: 760px;
+  max-height: 94dvh;
+  padding: 14px;
+  border-radius: 18px;
+  border: none;
+  background: var(--surface);
+  color: var(--ink);
+}
+.shot-modal .between {
+  gap: 8px;
+}
+.shot-modal::backdrop {
+  background: rgba(0, 10, 6, 0.79);
+}
+.large-shot {
+  position: relative;
+  height: min(71dvh, 1000px);
+  margin: 10px 0;
+}
+.shot-modal button {
+  width: 42px;
+  height: 42px;
+}
+@media (max-width: 980px) {
+  .media-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .single-media {
+    gap: 12px;
+    padding: 13px;
+  }
+  .single-preview.logo {
+    width: 65px;
+  }
+  .pick-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pick-actions button.secondary {
+    font-size: 0.8125rem;
+    padding: 8px 10px;
+  }
+  .shot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .shot-editor {
+    padding: 7px;
+  }
+  .shot-actions {
+    gap: 3px;
+  }
+  .shot-actions .control {
+    width: 31px;
+    height: 34px;
+  }
+  .shot-image {
+    height: 142px;
+  }
+  .shot-editor label input:not([type='checkbox']) {
+    font-size: 1rem;
+  }
+  .shot-modal {
+    width: 95vw;
+    padding: 10px;
+  }
+}
+@media (max-width: 355px) {
+  .shot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .single-media {
+    flex-direction: column;
+    align-items: start;
+  }
+  .single-preview.banner {
+    width: 70%;
+  }
+}
