@@ -1,3 +1,4 @@
+import { optionalDetails, initialRelease } from '@/lib/details'
 import { revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { db, demo } from '@/lib/db'
@@ -87,8 +88,18 @@ export async function POST(req: Request) {
           .includes(info.host))
     )
       return issue('Use an approved publisher host or leave it blank.')
+    const extras = optionalDetails.parse(raw)
+    let release: ReturnType<typeof initialRelease> | undefined
+    if (info && raw.downloadChoice === 'link') {
+      const owner = await db.publisher.findUnique({ where: { slug: toSlug(info.publisher) } })
+      try {
+        release = initialRelease(raw, info.packageId, owner ? owner.host : info.host || null)
+      } catch {
+        return issue('Check the official URL, version, version code, size and Android API level.')
+      }
+    }
     const images = await prepareImages(form, current)
-    const data = { ...values, ...images.fields }
+    const data = { ...values, ...extras, ...images.fields }
     // Process media before entering the transaction. A failed save leaves the old gallery intact.
     await db.$transaction(
       async (tx) => {
@@ -101,6 +112,7 @@ export async function POST(req: Request) {
               ...data,
               slug: app,
               packageId,
+              releases: release ? { create: release } : undefined,
               publisher: {
                 connectOrCreate: {
                   where: { slug: developer },
@@ -138,6 +150,8 @@ export async function POST(req: Request) {
     return Response.json({ slug: app })
   } catch (error) {
     if (error instanceof ListingError) return issue(error.message)
+    if (error instanceof z.ZodError && error.issues[0]?.code === 'custom')
+      return issue(error.issues[0].message)
     if (error instanceof z.ZodError)
       return issue('Check the ' + String(error.issues[0].path[0] || 'listing') + ' field and try again.')
     const code = (error as { code?: string })?.code

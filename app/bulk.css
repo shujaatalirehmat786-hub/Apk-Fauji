@@ -1,3 +1,30 @@
+.specs {
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+}
+.listing-options {
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+}
+.listing-options > summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.listing-options > .admin-grid {
+  margin-top: 18px;
+}
+.listing-options .option-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.listing-options .option-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+.control[aria-pressed='true'] {
+  color: var(--green);
+}
 .imports,
 .imports > div,
 .seo-fields,

@@ -42,7 +42,8 @@ export async function POST(req: Request) {
     ])
     const checks = inspectRows(rows, existing, publishers, hosting())
     if (rows.filter((r) => r.apkFile).length > 5) return fail('Select at most five APKs in a batch.')
-    if (action === 'review' || checks.some((c) => c.errors.length)) return Response.json({ checks })
+    if (action === 'review' || checks.some((c) => c.errors.length))
+      return Response.json({ checks: checks.map(({errors,tips})=>({errors,tips})) })
     const entries = rows.map((r, i) => ({ r, c: checks[i], releaseId: randomUUID(), id: randomUUID() }))
     await db.$transaction(
       async (tx) => {
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
         })
         await tx.listing.createMany({
           data: entries.map(({ r, c }) => ({
+            ...c.details,
             slug: r.slug,
             name: r.name,
             packageId: r.packageId,
@@ -70,30 +72,34 @@ export async function POST(req: Request) {
             screens: [],
           })),
         })
-        await tx.release.createMany({
-          data: entries.map(({ r, releaseId }) => ({
-            id: releaseId,
-            appSlug: r.slug,
-            version: r.version,
-            code: Number(r.code),
-            notes: r.notes,
-            released: r.released ? new Date(r.released) : new Date(),
-            permissions: [],
-            permissionsKnown: false,
-          })),
-        })
-        await tx.variant.createMany({
-          data: entries.map(({ r, c, releaseId, id }) => ({
-            id,
-            releaseId,
-            sourceUrl: c.sourceUrl,
-            size: Number(r.sizeMB),
-            minApi: Number(r.minApi),
-            abi: r.abi,
-            permissionRef: r.apkFile ? r.permissionRef : null,
-            expectedSigner: r.apkFile ? c.signer : null,
-          })),
-        })
+        const releases = entries.filter(({ c }) => c.hasRelease)
+        if (releases.length)
+          await tx.release.createMany({
+            data: releases.map(({ r, releaseId }) => ({
+              id: releaseId,
+              appSlug: r.slug,
+              version: r.version,
+              code: Number(r.code),
+              notes: r.notes,
+              released: r.released ? new Date(r.released) : new Date(),
+              updateDate: r.released ? new Date(r.released) : null,
+              permissions: [],
+              permissionsKnown: false,
+            })),
+          })
+        if (releases.length)
+          await tx.variant.createMany({
+            data: releases.map(({ r, c, releaseId, id }) => ({
+              id,
+              releaseId,
+              sourceUrl: c.sourceUrl,
+              size: Number(r.sizeMB),
+              minApi: r.minApi ? Number(r.minApi) : null,
+              abi: r.abi,
+              permissionRef: r.apkFile ? r.permissionRef : null,
+              expectedSigner: r.apkFile ? c.signer : null,
+            })),
+          })
         await tx.audit.createMany({
           data: rows.map((r) => ({ actor: actor.email, action: 'import-draft', target: r.slug })),
         })
@@ -104,7 +110,11 @@ export async function POST(req: Request) {
       created: entries.map(({ r, id }) => ({ slug: r.slug, name: r.name, id, file: r.apkFile })),
     })
   } catch (e) {
-    console.error('Catalog import failed', e instanceof Error ? e.name : 'Unknown', (e as {code?:string}).code)
+    console.error(
+      'Catalog import failed',
+      e instanceof Error ? e.name : 'Unknown',
+      (e as { code?: string }).code,
+    )
     if ((e as { code?: string }).code === 'P2002')
       return fail('A duplicate was saved during review. Refresh the review.', 409)
     return fail('Could not complete this batch. Check the catalog before retrying.', 500)

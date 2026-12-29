@@ -111,7 +111,9 @@ export function score(item: Pick<Item, 'packageId' | 'name' | 'publisher'>, quer
 export type Params = Record<string, string | undefined>
 export function find(items: Item[], p: Params) {
   const query = (p.q || '').slice(0, 100)
-  const weights = new Map(items.map((a) => [a, score(a, query)]))
+  const weights = new Map(
+    items.map((a) => [a, Math.max(score(a, query), a.tags?.some((t) => t === clean(query)) ? 70 : 0)]),
+  )
   const results = items.filter(
     (a) =>
       weights.get(a) &&

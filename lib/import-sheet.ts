@@ -20,6 +20,13 @@ export const columns = [
   'apkFile',
   'permissionRef',
   'expectedSigner',
+  'firstRelease',
+  'price',
+  'currency',
+  'tags',
+  'videoUrl',
+  'ratingsEnabled',
+  'trackClicks',
 ] as const
 export type SheetRow = Record<(typeof columns)[number], string>
 export const maximumRows = 100
@@ -36,7 +43,7 @@ export function sheetRows(matrix: unknown[][]): SheetRow[] {
   const unknown = keys.filter((k) => !columns.some((c) => c === k))
   if (unknown.length || new Set(keys).size !== keys.length)
     throw Error('Check unknown or repeated columns. Use the template. ' + unknown.join(', '))
-  const missing = columns.slice(0, 11).filter((k) => !keys.includes(k))
+  const missing = columns.slice(0, 6).filter((k) => !keys.includes(k))
   if (missing.length) throw Error('Missing columns · ' + missing.join(', '))
   const nonempty = rows.filter((row) => row.some((x) => String(x ?? '').trim()))
   if (!nonempty.length || nonempty.length > maximumRows)

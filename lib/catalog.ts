@@ -36,18 +36,20 @@ const load = async () => {
   return data
     .map(({ updatedAt, releases, ...app }) => ({
       ...app,
+      firstRelease: app.firstRelease?.toISOString() ?? null,
       updatedAt: updatedAt.toISOString(),
       releases: releases
         .filter((r) => r.variants.length)
         .map((r) => ({
           ...r,
           released: r.released.toISOString(),
+          updateDate: r.updateDate?.toISOString() ?? (app.demo ? r.released.toISOString() : null),
           variants: r.variants.map((v) => ({ ...v, checkedAt: v.checkedAt?.toISOString() ?? null })),
         })),
     }))
     .filter((a) => a.releases.length)
 }
-export const catalog = unstable_cache(load, ['catalog-v3', String(demo)], {
+export const catalog = unstable_cache(load, ['catalog-v4', String(demo)], {
   tags: ['catalog'],
   revalidate: 120,
 })

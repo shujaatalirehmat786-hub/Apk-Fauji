@@ -9,6 +9,10 @@ import { catalog, listing } from '@/lib/catalog'
 import { searchCopy } from '@/lib/seo'
 import { pageMeta } from '@/lib/meta'
 import { megabytes, shortDate, requirement } from '@/lib/find'
+import { db } from '@/lib/db'
+import { priceLabel } from '@/lib/details'
+import { Description } from '@/components/Description'
+import { Rating } from '@/components/Rating'
 import { base } from '@/lib/db'
 import { ChevronRight } from 'lucide-react'
 type Props = { params: Promise<{ slug: string }> }
@@ -36,6 +40,12 @@ export default async function Detail({ params }: Props) {
   const path = '/app/' + a.slug,
     r = a.releases[0],
     v = r.variants[0]
+  const rating =
+    a.ratingsEnabled && !a.demo
+      ? await db.rating.aggregate({ where: { appSlug: a.slug }, _avg: { stars: true }, _count: true })
+      : null
+  const price = priceLabel(a.price, a.currency)
+  const updated = r.updateDate
   const related = (await catalog())
     .filter((b) => b.kind === a.kind && b.slug !== a.slug)
     .sort((x, y) => Number(y.categoryId === a.categoryId) - Number(x.categoryId === a.categoryId))
@@ -56,7 +66,30 @@ export default async function Detail({ params }: Props) {
       operatingSystem: 'Android',
       softwareVersion: r.version,
       author: { '@type': 'Organization', name: a.publisher.name },
-      description: a.description,
+      description: a.description.replace(/^(?:## |- )|\*\*/gm, ''),
+      ...(a.firstRelease ? { datePublished: a.firstRelease.slice(0, 10) } : {}),
+      ...(updated ? { dateModified: updated.slice(0, 10) } : {}),
+      ...(a.tags.length ? { keywords: a.tags.join(', ') } : {}),
+      ...(a.price !== null
+        ? {
+            offers: {
+              '@type': 'Offer',
+              price: a.price,
+              ...(a.currency ? { priceCurrency: a.currency } : {}),
+            },
+          }
+        : {}),
+      ...(rating?._count
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: rating._avg.stars,
+              ratingCount: rating._count,
+              bestRating: 5,
+              worstRating: 1,
+            },
+          }
+        : {}),
     },
     {
       '@type': 'BreadcrumbList',
@@ -90,6 +123,16 @@ export default async function Detail({ params }: Props) {
             {a.publisher.name}
           </Link>
           <p>{a.tagline}</p>
+          {price && <strong>{price}</strong>}
+          {a.tags.length > 0 && (
+            <div className="flex gap-2 wrap">
+              {a.tags.map((t) => (
+                <Link className="badge" key={t} href={'/search?q=' + encodeURIComponent(t)}>
+                  {t}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
         <div className="actions">
           <MainAction app={a} />
@@ -101,7 +144,8 @@ export default async function Detail({ params }: Props) {
             ['Format', v.format],
             ['File size', (r.variants.length > 1 ? 'From ' : '') + megabytes(v.size)],
             ['Requires', requirement(v.minApi)],
-            ['Updated', shortDate(r.released)],
+            ...(a.firstRelease ? [['Released', shortDate(a.firstRelease)]] : []),
+            ...(updated ? [['Updated', shortDate(updated)]] : []),
           ].map(([k, x]) => (
             <div key={k}>
               <small>{k}</small>
@@ -118,11 +162,27 @@ export default async function Detail({ params }: Props) {
               <Gallery name={a.name} images={a.screens} captions={a.screenLabels} />
             </section>
           )}
+          {a.videoId && (
+            <section className="panel stack">
+              <h2>Gameplay video</h2>
+              <iframe
+                title={a.name + ' video'}
+                src={'https://www.youtube-nocookie.com/embed/' + a.videoId}
+                loading="lazy"
+                allowFullScreen
+                className="w-full aspect-video rounded-xl"
+              />
+            </section>
+          )}
           <section className="panel stack">
-            <h2>What’s new in v{r.version}</h2>
-            <p>{r.notes}</p>
+            {r.notes && (
+              <>
+                <h2>What’s new in v{r.version}</h2>
+                <p>{r.notes}</p>
+              </>
+            )}
             <h2>About {a.name}</h2>
-            <p className="whitespace-pre-line">{a.description}</p>
+            <Description text={a.description} />
             <h3>Permissions</h3>
             {!r.permissionsKnown ? (
               'Unknown'
@@ -151,7 +211,7 @@ export default async function Detail({ params }: Props) {
                   className="between"
                   href={path + '/versions?from=' + b.id + '&to=' + r.id + '#compare'}
                 >
-                  v{b.version} · {shortDate(b.released)}{' '}
+                  v{b.version} {b.updateDate ? ' · ' + shortDate(b.updateDate) : ''}
                   <span className="all">
                     Compare
                     <ChevronRight size={16} />
@@ -163,6 +223,7 @@ export default async function Detail({ params }: Props) {
           <Report slug={a.slug} />
         </div>
         <aside className="stack">
+          {rating && <Rating slug={a.slug} count={rating._count} average={rating._avg.stars} />}
           <PhoneCheck build={r} />
           <section className="panel stack">
             <h2>File information</h2>

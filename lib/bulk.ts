@@ -1,3 +1,4 @@
+import { optionalDetails } from './details'
 import { z } from 'zod'
 import { approved, uploadIssue } from './policy'
 import { abis } from './find'
@@ -26,12 +27,12 @@ const rowSchema = z.object({
   kind: z.enum(['Games', 'Apps']),
   seoTitle: z.string().max(100),
   seoDescription: z.string().max(250),
-  version: z.string().regex(/^[A-Za-z0-9._+-]{1,50}$/),
-  code: z.coerce.number().int().positive().max(2100000000),
+  version: z.union([z.literal(''), z.string().regex(/^[A-Za-z0-9._+-]{1,50}$/)]),
+  code: z.union([z.literal(''), z.coerce.number().int().positive().max(2100000000)]),
   released: z.union([z.literal(''), z.iso.date()]),
-  notes: z.string().min(1).max(2000),
-  sizeMB: z.coerce.number().positive().max(50000),
-  minApi: z.coerce.number().int().min(1).max(100),
+  notes: z.string().max(2000),
+  sizeMB: z.union([z.literal(''), z.coerce.number().positive().max(50000)]),
+  minApi: z.union([z.literal(''), z.coerce.number().int().min(1).max(100)]),
   abi: z.enum(['universal', ...abis]),
   sourceUrl: z.string().max(2048),
   apkFile: z.string().max(200),
@@ -52,6 +53,8 @@ export function inspectRows(
   return rows.map((row) => {
     const errors: string[] = []
     const tips = editorialTips(row)
+    const details = optionalDetails.safeParse(row)
+    if (!details.success) errors.push(...details.error.issues.map((i) => i.message))
     const parsed = rowSchema.safeParse(row)
     if (!parsed.success)
       errors.push('Check ' + parsed.error.issues.map((i) => i.path.join('.')).join(', '))
@@ -91,6 +94,18 @@ export function inspectRows(
       tips.push('Repeated description. Write original copy before publishing.')
     const sourceUrl = approved(row.sourceUrl, host, row.packageId)
     const signer = row.expectedSigner.toLowerCase().replaceAll(':', '')
+    const hasRelease = !!(
+      row.apkFile ||
+      row.sourceUrl ||
+      row.version ||
+      row.code ||
+      row.notes ||
+      row.sizeMB ||
+      row.minApi ||
+      row.released
+    )
+    if (hasRelease && (!row.version || !row.code || !row.sizeMB))
+      errors.push('Provide version, code and sizeMB for a release.')
     if (row.apkFile) {
       if (!enabled) errors.push('APK hosting is off. Use an official link.')
       if (row.sourceUrl) errors.push('Choose either an APK or a link.')
@@ -109,12 +124,12 @@ export function inspectRows(
         signer,
       )
       if (issue) errors.push(issue)
-    } else if (!sourceUrl)
+    } else if (hasRelease && !sourceUrl)
       errors.push(
         'Use https://play.google.com/store/apps/details?id=' +
           row.packageId +
           ' or an approved publisher URL.',
       )
-    return { errors, tips, developer, categoryId, sourceUrl, signer }
+    return { errors, tips, developer, categoryId, sourceUrl, signer, hasRelease, details: details.data }
   })
 }

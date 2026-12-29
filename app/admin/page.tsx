@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { ListingOptions, DescriptionEditor } from '@/components/Options'
+import { Description } from '@/components/Description'
 import { BulkImport } from '@/components/BulkImport'
 import { db, demo, base } from '@/lib/db'
 import { user } from '@/lib/session'
@@ -94,16 +96,23 @@ function Fields({ a }: { a?: Listing }) {
         Tagline
         <input name="tagline" minLength={4} maxLength={130} required defaultValue={a?.tagline} />
       </label>
-      <label className="full">
-        Description
-        <textarea
-          name="description"
-          minLength={10}
-          maxLength={5000}
-          required
-          defaultValue={a?.description}
-        />
-      </label>
+      <DescriptionEditor value={a?.description} />
+      <ListingOptions
+        hosting={hosting()}
+        initial={
+          a
+            ? {
+                price: a.price,
+                currency: a.currency,
+                firstRelease: a.firstRelease?.toISOString().slice(0, 10) ?? '',
+                videoId: a.videoId,
+                tags: a.tags,
+                ratingsEnabled: a.ratingsEnabled,
+                trackClicks: a.trackClicks,
+              }
+            : undefined
+        }
+      />
     </ListingForm>
   )
 }
@@ -153,6 +162,7 @@ export default async function Admin({
           where: { slug: p.app, ...(demo ? {} : { demo: false }) },
           include: {
             publisher: true,
+            ratings: { select: { stars: true } },
             releases: { orderBy: { code: 'desc' }, include: { variants: true } },
           },
         })
@@ -227,7 +237,22 @@ export default async function Admin({
               </div>
             </div>
             <p>{a.tagline}</p>
-            <p>{a.description}</p>
+            <Description text={a.description} />
+            {a.trackClicks && (
+              <small>
+                Official link clicks · {a.linkClicks} / APK requests · {a.apkRequests}
+              </small>
+            )}
+            {a.ratingsEnabled && (
+              <small>
+                Ratings · {a.ratings.length} votes
+                {a.ratings.length
+                  ? ' · ' +
+                    (a.ratings.reduce((sum, v) => sum + v.stars, 0) / a.ratings.length).toFixed(1) +
+                    ' / 5'
+                  : ''}
+              </small>
+            )}
             {a.screens.length > 0 && (
               <details className="preview-screens">
                 <summary>Screenshot gallery ({a.screens.length})</summary>
@@ -280,6 +305,7 @@ export default async function Admin({
           </div>
           <section className="panel stack">
             <h2>Releases</h2>
+            {!a.releases.length && <p>Add a release and an approved download source before publishing.</p>}
             {(owner || a.status === 'DRAFT') && (
               <details>
                 <summary>Add release</summary>
@@ -293,9 +319,13 @@ export default async function Admin({
                     Version code
                     <input type="number" min={1} name="code" required />
                   </label>
+                  <label>
+                    Version update date (optional)
+                    <input type="date" name="released" />
+                  </label>
                   <label className="full">
                     Release notes
-                    <textarea name="notes" required />
+                    <textarea name="notes" maxLength={2000} />
                   </label>
                   <label>
                     Permissions (comma-separated)
@@ -313,7 +343,21 @@ export default async function Admin({
                 <h3>
                   v{r.version} ({r.code}) · {r.status}
                 </h3>
-                <p>{r.notes}</p>
+                {r.notes && <p>{r.notes}</p>}
+                {owner && (
+                  <form action={mutate} className="flex gap-2 wrap items-end">
+                    <Hidden op="update-date" id={r.id} slug={a.slug} />
+                    <label>
+                      Version update date
+                      <input
+                        type="date"
+                        name="released"
+                        defaultValue={r.updateDate?.toISOString().slice(0, 10)}
+                      />
+                    </label>
+                    <button className="secondary">Save date</button>
+                  </form>
+                )}
                 {r.variants.map((v) => (
                   <div className="admin-file stack" key={v.id}>
                     <div>

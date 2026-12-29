@@ -141,17 +141,17 @@ export function BulkImport({ base, hosting }: { base: string; hosting: boolean }
               <div className="sheet-info">
                 <strong>One game or app per row</strong>
                 <p>
-                  Fill columns from name through minApi. Use the Android API level and file size in MB.
-                  Keep version numbers as text. Add the official Google Play link or an approved
-                  publisher URL in sourceUrl.
+                  Fill name through description. For a download, add version, code, sizeMB and an
+                  official sourceUrl. Keep versions as text. Leave release fields blank to add a source
+                  later.
                 </p>
                 <p>
                   Type defaults to Games. Enter Apps in kind for apps. Leave slug, seoTitle and
                   seoDescription blank for automatic suggestions.
                 </p>
                 <small>
-                  Use YYYY-MM-DD for released. If omitted, the import date is used. ABI defaults to
-                  universal.
+                  Dates use YYYY-MM-DD. Set price to 0 for free or add a paid price and currency.
+                  Separate tags with commas. Use yes for ratingsEnabled or trackClicks.
                 </small>
               </div>
             </div>
@@ -177,7 +177,9 @@ export function BulkImport({ base, hosting }: { base: string; hosting: boolean }
             {checks.length > 0 && (
               <>
                 <div className="between wrap">
-                  <h2>Review {rows.length} {rows.length === 1 ? 'listing' : 'listings'}</h2>
+                  <h2>
+                    Review {rows.length} {rows.length === 1 ? 'listing' : 'listings'}
+                  </h2>
                   <strong>{invalid ? invalid + ' need corrections' : 'Ready for drafts'}</strong>
                 </div>
                 <p>
@@ -202,11 +204,17 @@ export function BulkImport({ base, hosting }: { base: string; hosting: boolean }
                         ))}
                         <Snippet {...searchCopy(row)} url={base + '/app/' + row.slug} />
                         <p>
-                          {row.publisher} · {row.category} · v{row.version} · {row.sizeMB} MB · API{' '}
-                          {row.minApi}
+                          {row.publisher} · {row.category}
+                          {row.version && ' · v' + row.version + ' · ' + row.sizeMB + ' MB'}
+                          {row.minApi && ' · API ' + row.minApi}
                         </p>
                         <p>{row.description}</p>
-                        <small>{row.sourceUrl || row.apkFile}</small>
+                        <small>{row.sourceUrl || row.apkFile || 'Add download later'}</small>
+                        {row.tags && <p>Tags · {row.tags}</p>}
+                        {row.price && (
+                          <p>{Number(row.price) === 0 ? 'Free' : row.currency + ' ' + row.price}</p>
+                        )}
+                        {row.videoUrl && <p>{row.videoUrl}</p>}
                         {tips.length > 0 && (
                           <ul className="copy-tips">
                             {tips.map((x) => (

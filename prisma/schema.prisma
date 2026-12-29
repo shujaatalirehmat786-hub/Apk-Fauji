@@ -47,6 +47,16 @@ model Listing {
   tagline      String
   seoTitle     String?
   seoDescription String?
+  firstRelease DateTime? @db.Date
+  price String?
+  currency String?
+  tags String[] @default([])
+  videoId String?
+  ratingsEnabled Boolean @default(false)
+  trackClicks Boolean @default(false)
+  linkClicks Int @default(0)
+  apkRequests Int @default(0)
+  ratings Rating[]
   icon         String
   art          String?
   screens      String[]
@@ -68,6 +78,14 @@ model Listing {
   @@index([status, demo, priority])
 }
 
+model Rating {
+  appSlug String
+  app Listing @relation(fields: [appSlug], references: [slug], onDelete: Cascade)
+  voter String
+  stars Int
+  @@id([appSlug, voter])
+}
+
 model ListingImage {
   id      String  @id
   appSlug String
@@ -84,6 +102,7 @@ model Release {
   version          String
   code             Int
   released         DateTime
+  updateDate       DateTime? @db.Date
   notes            String
   permissions      String[]
   permissionsKnown Boolean   @default(true)

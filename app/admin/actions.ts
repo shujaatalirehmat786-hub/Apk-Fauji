@@ -8,6 +8,7 @@ import { limit } from '@/lib/http'
 import { user, newSession } from '@/lib/session'
 import { verify } from '@/lib/password'
 import { allowed, approved } from '@/lib/policy'
+import { releaseFields } from '@/lib/details'
 import { abis } from '@/lib/find'
 import type { Prisma } from '@prisma/client'
 export async function login(form: FormData) {
@@ -32,11 +33,7 @@ const slug = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .max(90)
-const meta = z.object({
-  version: z.string().regex(/^[A-Za-z0-9._+-]{1,50}$/),
-  code: z.coerce.number().int().positive().max(2100000000),
-  notes: z.string().min(1).max(2000),
-})
+
 const split = (s: string) =>
   s
     .split(',')
@@ -67,16 +64,25 @@ async function edit(tx: Prisma.TransactionClient, actor: { role: string; email: 
       data: { featured: slot || null, priority: position },
     })
   } else if (op === 'release') {
-    const fields = meta.parse(form)
+    const { released, ...fields } = releaseFields.parse(form)
     await tx.release.create({
       data: {
         ...fields,
         appSlug: app,
-        released: new Date(),
+        released: released ? new Date(released) : new Date(),
+        updateDate: released ? new Date(released) : null,
         permissions: split(get('permissions')),
         permissionsKnown: get('known') === 'on',
       },
     })
+  } else if (op === 'update-date') {
+    const date = get('released')
+    const result = await tx.release.updateMany({
+      where: { appSlug: app, id },
+      data: { updateDate: date ? new Date(z.iso.date().parse(date)) : null },
+    })
+    if (!result.count) reject('Unknown release.')
+    await tx.listing.update({ where: { slug: app }, data: { updatedAt: new Date() } })
   } else if (op === 'variant') {
     if (!(await tx.release.findFirst({ where: { id, appSlug: app } }))) reject('Unknown release.')
     const ext = get('sourceUrl'),

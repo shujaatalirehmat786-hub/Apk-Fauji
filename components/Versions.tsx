@@ -92,13 +92,13 @@ export function Selector({ app: a }: { app: Item }) {
                     <strong>v{b.version}</strong>
                     <small>{i ? 'Older' : 'Latest'}</small>
                   </span>
-                  <small>{shortDate(b.released)}</small>
+                  {b.updateDate && <small>{shortDate(b.updateDate)}</small>}
                   <small className={status === 'Mismatch' ? 'danger' : ''}>{status}</small>
                 </button>
               )
             })}
           </div>
-          <p>{r.notes}</p>
+          {r.notes && <p>{r.notes}</p>}
         </section>
         <section className="panel stack">
           <h2>Files for v{r.version}</h2>

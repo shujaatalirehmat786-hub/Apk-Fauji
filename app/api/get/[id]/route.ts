@@ -16,6 +16,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!dest) return new Response('This file is unavailable or was withdrawn.', { status: 404 })
   const url = dest.external || (dest.key && (await signed(dest.key)))
   if (!url) return new Response('File unavailable.', { status: 410 })
+  if (v?.release.app.trackClicks) {
+    // Clicks must not change the listing revision while an editor is working.
+    const slug = v.release.appSlug
+    const count = dest.external
+      ? db.$executeRaw`UPDATE "Listing" SET "linkClicks" = "linkClicks" + 1 WHERE "slug" = ${slug} AND "trackClicks"`
+      : db.$executeRaw`UPDATE "Listing" SET "apkRequests" = "apkRequests" + 1 WHERE "slug" = ${slug} AND "trackClicks"`
+    await count.catch(() => console.error('Could not record download click.'))
+  }
   return new Response(null, {
     status: 303,
     headers: { location: url, 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
