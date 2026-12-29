@@ -1,5 +1,6 @@
 import { optionalDetails } from './details'
 import { z } from 'zod'
+import { article } from './article'
 import { approved, uploadIssue } from './policy'
 import { abis } from './find'
 import { slugify, type SheetRow } from './import-sheet'
@@ -23,7 +24,7 @@ const rowSchema = z.object({
     .max(40)
     .refine((v) => !!slugify(v)),
   tagline: z.string().min(4).max(130),
-  description: z.string().min(10).max(5000),
+  description: article,
   kind: z.enum(['Games', 'Apps']),
   seoTitle: z.string().max(100),
   seoDescription: z.string().max(250),
@@ -58,6 +59,11 @@ export function inspectRows(
     const parsed = rowSchema.safeParse(row)
     if (!parsed.success)
       errors.push('Check ' + parsed.error.issues.map((i) => i.path.join('.')).join(', '))
+    if (
+      !parsed.success &&
+      parsed.error.issues.some((i) => i.path[0] === 'description' && i.code === 'custom')
+    )
+      errors.push('Keep the description to 2,000 words or fewer.')
     for (const key of ['slug', 'packageId'] as const) {
       if (existing.some((v) => v[key] === row[key])) errors.push(key + ' already in catalog')
       if (

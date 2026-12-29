@@ -33,7 +33,16 @@ test('draft → official link → publish → withdraw', async ({ page, request 
     await fill('category', 'Tools')
     await fill('name', 'Local publication test')
     await fill('tagline', 'Test listing for local delivery')
-    await fill('description', 'This local test record is removed at the end of this test.')
+    const article = '## Gameplay\n' + 'adventure '.repeat(1998) + '**Finish**'
+    await fill('description', article + ' extra')
+    await expect(page.locator('#listing-description')).toHaveJSProperty(
+      'validationMessage',
+      'Limit your article to 2,000 words.',
+    )
+    await fill('description', article)
+    await expect(page.locator('#article-count')).toHaveText('2,000 / 2,000 words')
+    await expand('Preview article')
+    await expect(page.locator('.article-preview h3')).toHaveText('Gameplay')
     await click('Create draft')
     await expect(page.locator('main .badge').first()).toHaveText('DRAFT')
     await expand('Add release')
@@ -52,6 +61,10 @@ test('draft → official link → publish → withdraw', async ({ page, request 
     expect((await request.post(route, post)).status()).toBe(404)
     await click('Publish listing')
     await expect(page.getByRole('button', { name: 'Withdraw listing' }).first()).toBeVisible()
+    await page.goto('/app/' + slug)
+    await expect(page.locator('.article-body strong')).toHaveText('Finish')
+    expect((await db.listing.findUniqueOrThrow({ where: { slug } })).description).toBe(article)
+    await page.goto('/admin?app=' + slug)
     const redirect = await request.post(route, post)
     expect(redirect.status()).toBe(303)
     expect(redirect.headers().location).toBe(target)

@@ -7,11 +7,12 @@ import { hosting } from '@/lib/policy'
 import { defaultIcon } from '@/lib/image-limits'
 import { columns, maximumRows } from '@/lib/import-sheet'
 import { inspectRows } from '@/lib/bulk'
+import { articleCharacterLimit } from '@/lib/article'
 
 const body = z.object({
   action: z.enum(['review', 'save']),
   rows: z
-    .array(z.record(z.enum(columns), z.string().trim().max(5000)))
+    .array(z.record(z.enum(columns), z.string().trim().max(articleCharacterLimit)))
     .min(1)
     .max(maximumRows),
 })
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
             name: r.name,
             packageId: r.packageId,
             tagline: r.tagline,
-            description: r.description,
+            description: r.description.replace(/\r\n?/g, '\n'),
             kind: r.kind,
             seoTitle: r.seoTitle || null,
             seoDescription: r.seoDescription || null,

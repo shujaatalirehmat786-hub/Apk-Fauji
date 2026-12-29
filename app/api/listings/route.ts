@@ -1,5 +1,6 @@
 import { optionalDetails, initialRelease } from '@/lib/details'
 import { revalidateTag } from 'next/cache'
+import { article } from '@/lib/article'
 import { z } from 'zod'
 import { db, demo } from '@/lib/db'
 import { limit, sameOrigin } from '@/lib/http'
@@ -23,7 +24,7 @@ const fields = z.object({
   slug,
   name: z.string().trim().min(1).max(100),
   tagline: z.string().trim().min(4).max(130),
-  description: z.string().trim().min(10).max(5000),
+  description: article,
   seoTitle: z
     .string()
     .trim()

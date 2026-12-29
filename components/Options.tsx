@@ -1,5 +1,7 @@
 'use client'
 import { useState } from 'react'
+import { articleCharacterLimit, articleWordLimit, countWords } from '@/lib/article'
+import { Description } from './Description'
 import { currencies } from '@/lib/details'
 
 type Options = {
@@ -162,6 +164,12 @@ export function ListingOptions({ initial, hosting }: { initial?: Options; hostin
 export function DescriptionEditor({ value }: { value?: string }) {
   const [text, setText] = useState(value || '')
   const [input, setInput] = useState<HTMLTextAreaElement | null>(null)
+  const words = countWords(text)
+  const [preview, setPreview] = useState(false)
+  const excess = Math.max(0, words - articleWordLimit)
+  const error = excess
+    ? 'Remove ' + excess + (excess === 1 ? ' word' : ' words') + ' before saving.'
+    : ''
   function format(type: string) {
     if (!input) return
     const { selectionStart: start, selectionEnd: end } = input
@@ -174,7 +182,7 @@ export function DescriptionEditor({ value }: { value?: string }) {
             .map((line) => (type === 'Heading' ? '## ' : '- ') + line)
             .join('\n')
     const next = text.slice(0, start) + insert + text.slice(end)
-    if (next.length > 5000) return
+    if (next.length > articleCharacterLimit) return
     input.setRangeText(insert, start, end, 'select')
     input.dispatchEvent(new Event('input', { bubbles: true }))
     setText(next)
@@ -182,7 +190,16 @@ export function DescriptionEditor({ value }: { value?: string }) {
   }
   return (
     <div className="full stack">
-      <label htmlFor="listing-description">Description</label>
+      <div className="between wrap">
+        <label htmlFor="listing-description">Description</label>
+        <small id="article-count" className={excess ? 'article-error' : ''}>
+          {words.toLocaleString('en-US')} / {articleWordLimit.toLocaleString('en-US')} words
+        </small>
+      </div>
+      <small>
+        Write a short overview or a 500–2,000 word guide. Include original tips, setup steps and device
+        requirements.
+      </small>
       <div className="flex gap-2 wrap">
         {['Heading', 'Bold', 'List'].map((t) => (
           <button type="button" className="secondary" key={t} onClick={() => format(t)}>
@@ -195,12 +212,31 @@ export function DescriptionEditor({ value }: { value?: string }) {
         ref={setInput}
         name="description"
         minLength={10}
-        maxLength={5000}
+        rows={16}
+        aria-describedby="article-count article-help"
+        aria-invalid={!!excess}
+        maxLength={articleCharacterLimit}
         required
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          e.target.setCustomValidity(
+            countWords(e.target.value) > articleWordLimit ? 'Limit your article to 2,000 words.' : '',
+          )
+          setText(e.target.value)
+        }}
       />
-      <small>Select text to format. Use separate lines for headings and list items.</small>
+      {error && (
+        <p className="article-error" role="alert">
+          {error}
+        </p>
+      )}
+      <small id="article-help">
+        Select text to format. Start headings and list items on separate lines.
+      </small>
+      <details className="article-preview" onToggle={(e) => setPreview(e.currentTarget.open)}>
+        <summary>Preview article</summary>
+        {preview && <Description text={text} />}
+      </details>
     </div>
   )
 }

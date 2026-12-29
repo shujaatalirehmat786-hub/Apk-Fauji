@@ -1,6 +1,31 @@
 .specs {
   grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
 }
+#listing-description {
+  min-height: 320px;
+  line-height: 1.65;
+  resize: vertical;
+  font-size: 1rem;
+}
+.article-error {
+  color: var(--red);
+}
+.article-preview {
+  border-top: 1px solid var(--line);
+}
+.article-preview summary {
+  cursor: pointer;
+}
+.article-body {
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.article-body h3 {
+  margin-top: 0.35em;
+}
+.article-body li + li {
+  margin-top: 0.35em;
+}
 .listing-options {
   border-top: 1px solid var(--line);
   padding-block: 14px;

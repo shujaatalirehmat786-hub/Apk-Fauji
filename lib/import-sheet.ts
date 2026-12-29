@@ -77,7 +77,7 @@ export async function readSheetFile(file: File) {
       skip_empty_lines: true,
       trim: true,
       relax_column_count_less: true,
-      max_record_size: 24000,
+      max_record_size: 80000,
     }),
   )
 }

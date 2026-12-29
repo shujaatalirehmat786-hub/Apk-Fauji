@@ -24,5 +24,5 @@ export function Description({ text }: { text: string }) {
       )
     } else if (line.trim()) blocks.push(<p key={i}>{inline(line)}</p>)
   }
-  return <div className="stack">{blocks}</div>
+  return <div className="stack article-body">{blocks}</div>
 }
