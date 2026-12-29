@@ -45,6 +45,8 @@ model Listing {
   packageId    String         @unique
   description  String
   tagline      String
+  seoTitle     String?
+  seoDescription String?
   icon         String
   art          String?
   screens      String[]

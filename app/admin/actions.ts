@@ -120,7 +120,7 @@ async function edit(tx: Prisma.TransactionClient, actor: { role: string; email: 
     if (op === 'publish-file')
       await tx.release.update({
         where: { id: v.releaseId },
-        data: { status: 'PUBLISHED', released: new Date() },
+        data: { status: 'PUBLISHED' },
       })
     else if (!(await tx.variant.count({ where: { releaseId: v.releaseId, status: 'PUBLISHED' } })))
       await tx.release.update({ where: { id: v.releaseId }, data: { status: 'WITHDRAWN' } })

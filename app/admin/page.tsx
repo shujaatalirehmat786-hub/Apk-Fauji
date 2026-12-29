@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { db, demo } from '@/lib/db'
+import { BulkImport } from '@/components/BulkImport'
+import { db, demo, base } from '@/lib/db'
 import { user } from '@/lib/session'
 import { login, logout, mutate } from './actions'
 import { hosting } from '@/lib/policy'
@@ -31,10 +32,17 @@ function Act({ op, slug, id, title }: { op: string; slug: string; id?: string; t
 function Fields({ a }: { a?: Listing }) {
   return (
     <ListingForm
+      base={base}
       key={a?.updatedAt.toISOString() || 'create'}
       initial={
         a
           ? {
+              name: a.name,
+              slug: a.slug,
+              description: a.description,
+              tagline: a.tagline,
+              seoTitle: a.seoTitle,
+              seoDescription: a.seoDescription,
               icon: a.icon,
               art: a.art,
               screens: a.screens,
@@ -189,6 +197,7 @@ export default async function Admin({
             <summary>Create a listing</summary>
             <Fields />
           </details>
+          {owner && <BulkImport base={base} hosting={hosting()} />}
           <section className="panel results">
             {items.map((b) => (
               <Link className="rowlink py-3" key={b.slug} href={'/admin?app=' + b.slug}>

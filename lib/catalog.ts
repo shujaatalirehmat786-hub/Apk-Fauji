@@ -47,7 +47,7 @@ const load = async () => {
     }))
     .filter((a) => a.releases.length)
 }
-export const catalog = unstable_cache(load, ['catalog-v2', String(demo)], {
+export const catalog = unstable_cache(load, ['catalog-v3', String(demo)], {
   tags: ['catalog'],
   revalidate: 120,
 })

@@ -1,4 +1,5 @@
 'use client'
+import { SeoFields, useFormReady } from './SeoFields'
 import Image from 'next/image'
 import { ArrowLeft, ArrowRight, ImagePlus, Images, Upload, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -12,6 +13,12 @@ type Initial = {
   screens: string[]
   screenLabels: string[]
   revision: string
+  seoTitle: string | null
+  seoDescription: string | null
+  name: string
+  tagline: string
+  description: string
+  slug: string
 }
 type Slot = 'logo' | 'banner' | 'screens'
 
@@ -80,7 +87,22 @@ function Picker({
   )
 }
 
-export function ListingForm({ initial, children }: { initial?: Initial; children: ReactNode }) {
+export function ListingForm({
+  initial,
+  children,
+  base,
+}: {
+  initial?: Initial
+  children: ReactNode
+  base: string
+}) {
+  const ready = useFormReady()
+  const [content, setContent] = useState({
+    name: initial?.name ?? '',
+    slug: initial?.slug ?? '',
+    description: initial?.description ?? '',
+    tagline: initial?.tagline ?? '',
+  })
   const [logo, setLogo] = useState<Asset | null>(
     initial && initial.icon !== defaultIcon ? { src: initial.icon } : null,
   )
@@ -167,6 +189,11 @@ export function ListingForm({ initial, children }: { initial?: Initial; children
   return (
     <form
       onSubmit={save}
+      onInput={(e) => {
+        const el = e.target as HTMLInputElement
+        if (['name', 'tagline', 'description', 'slug'].includes(el.name))
+          setContent((c) => ({ ...c, [el.name]: el.value }))
+      }}
       encType="multipart/form-data"
       method="post"
       action="/api/listings"
@@ -174,7 +201,8 @@ export function ListingForm({ initial, children }: { initial?: Initial; children
       className="admin-grid listing-form"
     >
       {children}
-      <fieldset className="full listing-media" disabled={saving}>
+      <SeoFields content={content} initial={initial} base={base} />
+      <fieldset className="full listing-media" disabled={saving || !ready}>
         <legend>Listing images</legend>
         <small>JPG, PNG or WebP · 8 MB per file · 40 MB per save</small>
         <div className="media-pair">
@@ -299,7 +327,7 @@ export function ListingForm({ initial, children }: { initial?: Initial; children
           )}
         </div>
       </fieldset>
-      <button disabled={saving} className="primary">
+      <button disabled={saving || !ready} className="primary">
         {saving ? 'Saving…' : initial ? 'Save listing' : 'Create draft'}
       </button>
     </form>

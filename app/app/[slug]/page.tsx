@@ -6,6 +6,7 @@ import { MainAction, PhoneCheck } from '@/components/Versions'
 import { Crumbs, Row, Heading } from '@/components/Blocks'
 import { Report } from '@/components/Report'
 import { catalog, listing } from '@/lib/catalog'
+import { searchCopy } from '@/lib/seo'
 import { pageMeta } from '@/lib/meta'
 import { megabytes, shortDate, requirement } from '@/lib/find'
 import { base } from '@/lib/db'
@@ -13,7 +14,15 @@ import { ChevronRight } from 'lucide-react'
 type Props = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: Props) {
   const a = await listing((await params).slug)
-  return a ? pageMeta(a.name + ' for Android', '/app/' + a.slug, a.tagline) : {}
+  if (!a) return {}
+  const { title, description } = searchCopy(a)
+  const meta = pageMeta(title, '/app/' + a.slug, description)
+  const image = a.art || a.screens[0] || (a.icon.endsWith('.svg') ? '/share.png' : a.icon)
+  return {
+    ...meta,
+    openGraph: { ...meta.openGraph, images: [{ url: base + image, alt: a.name }] },
+    twitter: { card: 'summary_large_image' as const, title, description, images: [base + image] },
+  }
 }
 const meanings: Record<string, string> = {
   Photos: 'Access selected photos for attachments.',
@@ -42,6 +51,8 @@ export default async function Detail({ params }: Props) {
       name: a.name,
       url: base + path,
       image: base + a.icon,
+      applicationCategory: a.kind === 'Games' ? 'GameApplication' : a.category.name,
+      ...(a.screens.length ? { screenshot: a.screens.map((src) => base + src) } : {}),
       operatingSystem: 'Android',
       softwareVersion: r.version,
       author: { '@type': 'Organization', name: a.publisher.name },
@@ -111,7 +122,7 @@ export default async function Detail({ params }: Props) {
             <h2>What’s new in v{r.version}</h2>
             <p>{r.notes}</p>
             <h2>About {a.name}</h2>
-            <p>{a.description}</p>
+            <p className="whitespace-pre-line">{a.description}</p>
             <h3>Permissions</h3>
             {!r.permissionsKnown ? (
               'Unknown'

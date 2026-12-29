@@ -23,6 +23,18 @@ const fields = z.object({
   name: z.string().trim().min(1).max(100),
   tagline: z.string().trim().min(4).max(130),
   description: z.string().trim().min(10).max(5000),
+  seoTitle: z
+    .string()
+    .trim()
+    .max(100)
+    .transform((v) => v || null)
+    .optional(),
+  seoDescription: z
+    .string()
+    .trim()
+    .max(250)
+    .transform((v) => v || null)
+    .optional(),
   kind: z.enum(['Games', 'Apps']),
 })
 const details = z.object({
